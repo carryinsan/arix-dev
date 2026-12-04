@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f9fc">
+  <meta name="description" content="ArixDev — document, website, visual and application artifact infrastructure for AI systems.">
+  <title>ArixDev — Artifact Infrastructure</title>
+  <link rel="stylesheet" href="/assets/styles.css">
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar">
+      <a class="brand" href="/"><span class="brand-mark">A</span><span><b>ArixDev</b><small>ARTIFACT INFRASTRUCTURE</small></span></a>
+      <div class="nav-label">WORKSPACE</div>
+      <button class="nav-item active" data-view="overview"><span class="nav-icon">◫</span> Overview</button>
+      <button class="nav-item" data-view="playground"><span class="nav-icon">⌘</span> API playground</button>
+      <button class="nav-item" data-view="tools"><span class="nav-icon">▦</span> Tool catalog <span class="nav-count" id="toolNavCount">25</span></button>
+      <button class="nav-item" data-view="usage"><span class="nav-icon">◷</span> Usage & limits</button>
+      <div class="nav-label nav-space">DEVELOPER</div>
+      <a class="nav-link" href="/API.md" target="_blank" rel="noreferrer"><span class="nav-icon">⌁</span> API reference ↗</a>
+      <a class="nav-link" href="/openapi.json" target="_blank" rel="noreferrer"><span class="nav-icon">{ }</span> OpenAPI spec ↗</a>
+      <div class="sidebar-bottom"><span class="status-dot"></span><span id="serviceStatus">Connecting to service</span><span class="version">v1.0.0</span></div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div><div class="eyebrow">ARIXAI DEVELOPER INFRASTRUCTURE</div><h1 id="pageTitle">Overview</h1></div>
+        <div class="top-actions"><div class="env-pill"><i></i> <span id="envStatus">Checking status</span></div><button class="button button-quiet" id="refreshBtn">↻ Refresh</button></div>
+      </header>
+
+      <section class="view active" id="view-overview">
+        <div class="hero-card">
+          <div class="hero-copy"><div class="hero-kicker">ONE API · 25 BUILDING BLOCKS</div><h2>Build artifacts.<br><em>Not infrastructure.</em></h2><p>Deterministic document, website, visual and packaging tools designed for AI agents and application backends.</p><div class="hero-actions"><button class="button button-primary" data-go="playground">Open playground <span>→</span></button><button class="button button-light" data-go="tools">Explore capabilities</button></div></div>
+          <div class="hero-visual" aria-hidden="true"><div class="orb orb-one"></div><div class="orb orb-two"></div><div class="visual-window"><div class="window-top"><span></span><span></span><span></span><small>arixdev / artifact</small></div><div class="window-code"><i>const</i> artifact = <b>await</b> arix.<strong>generate</strong>({<br>&nbsp;&nbsp;format: <em>'docx'</em>,<br>&nbsp;&nbsp;content: document<br>});<div class="window-output"><span>✓</span> document.docx <small>generated</small></div></div></div><div class="float-chip chip-a">DOCX <span>✓</span></div><div class="float-chip chip-b">SVG <span>↗</span></div></div>
+        </div>
+        <div class="section-head"><div><div class="eyebrow">SERVICE SNAPSHOT</div><h3>Platform at a glance</h3></div><span class="subtle" id="lastUpdated">Live connection</span></div>
+        <div class="metric-grid">
+          <article class="metric-card"><div class="metric-top"><span>Available tools</span><span class="metric-icon">▦</span></div><strong id="metricTools">25</strong><small>Capabilities numbered 98–122.</small></article>
+          <article class="metric-card"><div class="metric-top"><span>Requests today</span><span class="metric-icon">↗</span></div><strong id="metricToday">—</strong><small id="metricTodayNote">Connect an API key to view</small></article>
+          <article class="metric-card"><div class="metric-top"><span>Requests this month</span><span class="metric-icon">◷</span></div><strong id="metricMonth">—</strong><small id="metricMonthNote">Free plan allowance: 10,000</small></article>
+          <article class="metric-card"><div class="metric-top"><span>Storage</span><span class="metric-icon">⌁</span></div><strong id="metricRedis">—</strong><small>Persistent usage metering</small></article>
+        </div>
+        <div class="two-col">
+          <section class="panel key-panel"><div class="panel-head"><div><div class="eyebrow">AUTHENTICATION</div><h3>Connect your API key</h3></div><span class="mini-lock">⌑</span></div><p class="panel-desc">Add the key issued for your developer account to see real usage and run API tests.</p><label class="field-label" for="apiKey">ArixDev API key</label><div class="input-with-action"><input id="apiKey" type="password" autocomplete="off" spellcheck="false" placeholder="arx_dev_••••••••••••••••"><button class="icon-button" id="toggleKey" title="Show or hide key">◉</button></div><div class="inline-actions"><button class="button button-primary" id="connectBtn">Connect key</button><button class="button button-quiet" id="disconnectBtn">Disconnect</button><button class="button button-quiet" id="getFreeKeyBtn">Get a free key</button></div><div id="keyState" class="helper-line">Your key stays in this browser tab and is not stored by ArixDev's frontend.</div></section>
+          <section class="panel admin-panel"><div class="panel-head"><div><div class="eyebrow">KEY ISSUANCE</div><h3>Create a developer key</h3></div><span class="mini-lock">✧</span></div><p class="panel-desc">For the ArixDev service owner. Use the server-side admin secret configured in Vercel.</p><label class="field-label" for="adminSecret">Owner admin secret</label><input id="adminSecret" type="password" autocomplete="off" placeholder="ARIX_DEV_ADMIN_SECRET"><label class="field-label" for="developerName">Developer / integration label</label><input id="developerName" type="text" maxlength="80" placeholder="e.g. ArixAI production"><div class="inline-actions"><button class="button button-dark" id="createKeyBtn">Create free API key</button></div><div id="createdKeyWrap" class="created-key" hidden><div class="created-label">NEW KEY · COPY NOW</div><code id="createdKey"></code><button class="button button-quiet" id="copyCreatedKey">Copy key</button></div><div class="helper-line">Key creation requires the owner secret. Raw keys are shown only once.</div></section>
+        </div>
+        <div class="section-head"><div><div class="eyebrow">QUICK START</div><h3>Integrate in three steps</h3></div></div>
+        <div class="steps-grid"><article class="step-card"><span>01</span><h4>Issue a key</h4><p>The service owner provisions a scoped free developer key from the dashboard.</p></article><article class="step-card"><span>02</span><h4>Call one endpoint</h4><p>Send JSON to <code>/api/v1/tools/docx-generator</code> with a Bearer token.</p></article><article class="step-card"><span>03</span><h4>Track usage</h4><p>Read <code>/api/v1/usage</code> to see actual daily, monthly and per-tool counts.</p></article></div>
+      </section>
+
+      <section class="view" id="view-playground">
+        <div class="intro-row"><div><div class="eyebrow">LIVE API TESTER</div><h2>Test a capability</h2><p>Run a real server-side generation request and inspect the returned artifact. Usage counts against the free API plan (500/day, 10,000/month).</p></div><span class="sandbox-tag">FREE · PLAN-LIMITED</span></div>
+        <div class="playground-grid">
+          <section class="panel request-panel"><div class="panel-head"><div><div class="eyebrow">REQUEST</div><h3>Configure tool input</h3></div><span class="method-pill">POST</span></div><label class="field-label" for="toolSelect">Capability</label><select id="toolSelect"></select><div class="tool-description" id="toolDescription"></div><div class="field-row"><label class="field-label" for="requestBody">JSON input</label><button class="text-button" id="resetSample">Reset sample</button></div><textarea id="requestBody" spellcheck="false" rows="22">{}</textarea><div class="request-footer"><span id="payloadSize">2 bytes</span><button class="button button-primary" id="runToolBtn">Run tool <span>→</span></button></div><div class="helper-line" id="playgroundHelp">Connect a valid API key before running server-side requests.</div></section>
+          <section class="panel response-panel"><div class="panel-head"><div><div class="eyebrow">RESPONSE</div><h3>Execution result</h3></div><span class="response-state idle" id="responseState">Ready</span></div><div class="response-placeholder" id="responsePlaceholder"><div class="placeholder-icon">⌁</div><h4>Waiting for a request</h4><p>Run a tool to see the response metadata, warnings and generated file.</p></div><div id="responseContent" hidden><div class="response-meta" id="responseMeta"></div><div class="artifact-row" id="artifactRow" hidden><div class="file-icon">↓</div><div class="file-info"><b id="artifactName">artifact</b><small id="artifactSize">—</small></div><button class="button button-primary button-small" id="downloadArtifact">Download</button></div><div class="response-tabs"><button class="tab active" data-tab="json">JSON response</button><button class="tab" data-tab="warnings">Warnings</button></div><pre class="response-output" id="responseJson"></pre><pre class="response-output" id="responseWarnings" hidden></pre></div></section>
+        </div>
+      </section>
+
+      <section class="view" id="view-tools">
+        <div class="intro-row"><div><div class="eyebrow">CAPABILITY DIRECTORY</div><h2>25 deterministic tools</h2><p>Tool identifiers map directly to the API endpoint. No third-party API keys are required.</p></div><div class="search-wrap"><span>⌕</span><input id="toolSearch" placeholder="Search capabilities…"></div></div>
+        <div class="tool-grid" id="toolGrid"></div>
+      </section>
+
+      <section class="view" id="view-usage">
+        <div class="intro-row"><div><div class="eyebrow">OBSERVABILITY</div><h2>Usage & limits</h2><p>Live counters from the connected developer key, backed by Upstash Redis.</p></div><button class="button button-quiet" id="usageRefresh">↻ Refresh usage</button></div>
+        <div class="usage-overview"><div class="usage-card"><div class="usage-title">Daily usage <span id="dailyText">—</span></div><div class="progress"><span id="dailyBar"></span></div><small id="dailyCaption">Connect a key to load usage.</small></div><div class="usage-card"><div class="usage-title">Monthly usage <span id="monthlyText">—</span></div><div class="progress"><span id="monthlyBar"></span></div><small id="monthlyCaption">Free plan: 10,000 requests / month.</small></div></div>
+        <section class="panel usage-panel"><div class="panel-head"><div><div class="eyebrow">BREAKDOWN</div><h3>Requests by tool</h3></div><span class="subtle" id="usagePeriod">Current month</span></div><div id="usageTable" class="empty-table">Connect an API key to load usage metrics.</div></section>
+        <section class="panel recent-panel"><div class="panel-head"><div><div class="eyebrow">ACTIVITY</div><h3>Recent API calls</h3></div><span class="subtle">Latest 20 events</span></div><div id="recentCalls" class="empty-table">No recent calls loaded.</div></section>
+      </section>
+
+      <footer class="footer"><span>© <span id="year"></span> ArixDev · Built for AI systems</span><span>Deterministic tools <b>·</b> Metered API <b>·</b> No external API keys</span></footer>
+    </main>
+  </div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="/assets/app.js" defer></script>
+</body>
+</html>

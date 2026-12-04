@@ -1,0 +1,820 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "ArixDev Artifact API",
+    "version": "1.0.0",
+    "description": "Deterministic artifact-generation endpoints for AI agents. Tool responses return generated files as Base64.",
+    "contact": {
+      "name": "ArixDev API"
+    }
+  },
+  "servers": [
+    {
+      "url": "/api/v1"
+    }
+  ],
+  "security": [
+    {
+      "BearerAuth": []
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "BearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "ArixDev API key"
+      },
+      "AdminSecret": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-Admin-Secret"
+      }
+    },
+    "schemas": {
+      "ArtifactResponse": {
+        "type": "object",
+        "required": [
+          "ok",
+          "tool",
+          "filename",
+          "mimeType",
+          "encoding",
+          "data",
+          "bytes"
+        ],
+        "properties": {
+          "ok": {
+            "const": true
+          },
+          "tool": {
+            "type": "string"
+          },
+          "filename": {
+            "type": "string"
+          },
+          "mimeType": {
+            "type": "string"
+          },
+          "encoding": {
+            "const": "base64"
+          },
+          "data": {
+            "type": "string",
+            "contentEncoding": "base64"
+          },
+          "bytes": {
+            "type": "integer"
+          },
+          "meta": {
+            "type": "object"
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "usage": {
+            "type": "object"
+          }
+        }
+      },
+      "ToolInput": {
+        "type": "object",
+        "additionalProperties": true
+      },
+      "ErrorResponse": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "const": false
+          },
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string"
+              },
+              "message": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "code",
+              "message"
+            ]
+          }
+        }
+      }
+    },
+    "requestBodies": {
+      "ToolInput": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ToolInput"
+            }
+          }
+        }
+      }
+    },
+    "responses": {
+      "ArtifactSuccess": {
+        "description": "Generated artifact returned as Base64 with metadata.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ArtifactResponse"
+            }
+          }
+        }
+      },
+      "ApiError": {
+        "description": "Structured error response.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            }
+          }
+        }
+      }
+    }
+  },
+  "paths": {
+    "/health": {
+      "get": {
+        "security": [],
+        "summary": "Service health",
+        "responses": {
+          "200": {
+            "description": "Service status"
+          }
+        }
+      }
+    },
+    "/catalog": {
+      "get": {
+        "security": [],
+        "summary": "List all 25 tools",
+        "responses": {
+          "200": {
+            "description": "Tool catalog"
+          }
+        }
+      }
+    },
+    "/keys/free": {
+      "post": {
+        "security": [],
+        "summary": "Issue one free developer key per network per UTC day",
+        "responses": {
+          "201": {
+            "description": "One-time API key"
+          },
+          "429": {
+            "description": "Issuance limit reached"
+          }
+        }
+      }
+    },
+    "/keys": {
+      "post": {
+        "security": [
+          {
+            "AdminSecret": []
+          }
+        ],
+        "summary": "Owner-only API key creation",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "dailyLimit": {
+                    "type": "integer",
+                    "maximum": 500
+                  },
+                  "monthlyLimit": {
+                    "type": "integer",
+                    "maximum": 10000
+                  },
+                  "perMinuteLimit": {
+                    "type": "integer",
+                    "maximum": 30
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created key"
+          },
+          "403": {
+            "description": "Invalid owner secret"
+          }
+        }
+      }
+    },
+    "/usage": {
+      "get": {
+        "summary": "Get live usage counters",
+        "responses": {
+          "200": {
+            "description": "Developer usage"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        }
+      }
+    },
+    "/account": {
+      "get": {
+        "summary": "Get account and usage details",
+        "responses": {
+          "200": {
+            "description": "Developer account"
+          }
+        }
+      }
+    },
+    "/key": {
+      "get": {
+        "summary": "Get key metadata",
+        "responses": {
+          "200": {
+            "description": "Key metadata"
+          }
+        }
+      },
+      "delete": {
+        "summary": "Revoke current key",
+        "responses": {
+          "200": {
+            "description": "Key revoked"
+          }
+        }
+      }
+    },
+    "/tools/html-generator": {
+      "post": {
+        "summary": "98 — HTML Generator",
+        "requestBody": {
+          "$ref": "#/components/requestBodies/ToolInput"
+        },
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/ArtifactSuccess"
+          },
+          "400": {
+            "$ref": "#/components/responses/ApiError"
+          },
+          "401": {
+            "$ref": "#/components/responses/ApiError"
+          },
+          "429": {
+            "$ref": "#/components/responses/ApiError"
+          }
+        }
+      }
+    },
+    "/tools/css-engine": {
+      "post": {
+        "summary": "99 — CSS Engine",
+        "requestBody": {
+          "$ref": "#/components/requestBodies/ToolInput"
+        },
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/ArtifactSuccess"
+          },
+          "400": {
+            "$ref": "#/components/responses/ApiError"
+          },
+          "401": {
+            "$ref": "#/components/responses/ApiError"
+          },
+          "429": {
+            "$ref": "#/components/responses/ApiError"
+          }
+        }
+      }
+    },
+    "/tools/javascript-bundler": {
+      "post": {
+        "summary": "100 — JavaScript Bundler",
+        "requestBody": {
+          "$ref": "#/components/requestBodies/ToolInput"
+        },
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/ArtifactSuccess"
+          },
+          "400": {
+            "$ref": "#/components/responses/ApiError"
+          },
+          "401": {
+            "$ref": "#/components/responses/ApiError"
+          },
+          "429": {
+            "$ref": "#/components/responses/ApiError"
+          }
+        }
+      }
+    },
+    "/tools/svg-generator": {
+      "post": {
+        "summary": "101 — SVG Generator",
+        "requestBody": {
+          "$ref": "#/components/requestBodies/ToolInput"
+        },
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/ArtifactSuccess"
+          },
+          "400": {
+            "$ref": "#/components/responses/ApiError"
+          },
+          "401": {
+            "$ref": "#/components/responses/ApiError"
+          },
+          "429": {
+            "$ref": "#/components/responses/ApiError"
+          }
+        }
+      }
+    },
+    "/tools/canvas-renderer": {
+      "post": {
+        "summary": "102 — Canvas Renderer",
+        "requestBody": {
+          "$ref": "#/components/requestBodies/ToolInput"
+        },
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/ArtifactSuccess"
+          },
+          "400": {
+            "$ref": "#/components/responses/ApiError"
+          },
+          "401": {
+            "$ref": "#/components/responses/ApiError"
+          },
+          "429": {
+            "$ref": "#/components/responses/ApiError"
+          }
+        }
+      }
+    },
+    "/tools/chart-renderer": {
+      "post": {
+        "summary": "103 — Chart Rendering Engine",
+        "requestBody": {
+          "$ref": "#/components/requestBodies/ToolInput"
+        },
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/ArtifactSuccess"
+          },
+          "400": {
+            "$ref": "#/components/responses/ApiError"
+          },
+          "401": {
+            "$ref": "#/components/responses/ApiError"
+          },
+          "429": {
+            "$ref": "#/components/responses/ApiError"
+          }
+        }
+      }
+    },
+    "/tools/interactive-dashboard-engine": {
+      "post": {
+        "summary": "104 — Interactive Dashboard Engine",
+        "requestBody": {
+          "$ref": "#/components/requestBodies/ToolInput"
+        },
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/ArtifactSuccess"
+          },
+          "400": {
+            "$ref": "#/components/responses/ApiError"
+          },
+          "401": {
+            "$ref": "#/components/responses/ApiError"
+          },
+          "429": {
+            "$ref": "#/components/responses/ApiError"
+          }
+        }
+      }
+    },
+    "/tools/pdf-generator": {
+      "post": {
+        "summary": "105 — PDF Generator",
+        "requestBody": {
+          "$ref": "#/components/requestBodies/ToolInput"
+        },
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/ArtifactSuccess"
+          },
+          "400": {
+            "$ref": "#/components/responses/ApiError"
+          },
+          "401": {
+            "$ref": "#/components/responses/ApiError"
+          },
+          "429": {
+            "$ref": "#/components/responses/ApiError"
+          }
+        }
+      }
+    },
+    "/tools/docx-generator": {
+      "post": {
+        "summary": "106 — DOCX Generator",
+        "requestBody": {
+          "$ref": "#/components/requestBodies/ToolInput"
+        },
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/ArtifactSuccess"
+          },
+          "400": {
+            "$ref": "#/components/responses/ApiError"
+          },
+          "401": {
+            "$ref": "#/components/responses/ApiError"
+          },
+          "429": {
+            "$ref": "#/components/responses/ApiError"
+          }
+        }
+      }
+    },
+    "/tools/xlsx-generator": {
+      "post": {
+        "summary": "107 — XLSX Generator",
+        "requestBody": {
+          "$ref": "#/components/requestBodies/ToolInput"
+        },
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/ArtifactSuccess"
+          },
+          "400": {
+            "$ref": "#/components/responses/ApiError"
+          },
+          "401": {
+            "$ref": "#/components/responses/ApiError"
+          },
+          "429": {
+            "$ref": "#/components/responses/ApiError"
+          }
+        }
+      }
+    },
+    "/tools/pptx-generator": {
+      "post": {
+        "summary": "108 — PPTX Generator",
+        "requestBody": {
+          "$ref": "#/components/requestBodies/ToolInput"
+        },
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/ArtifactSuccess"
+          },
+          "400": {
+            "$ref": "#/components/responses/ApiError"
+          },
+          "401": {
+            "$ref": "#/components/responses/ApiError"
+          },
+          "429": {
+            "$ref": "#/components/responses/ApiError"
+          }
+        }
+      }
+    },
+    "/tools/epub-generator": {
+      "post": {
+        "summary": "109 — EPUB Generator",
+        "requestBody": {
+          "$ref": "#/components/requestBodies/ToolInput"
+        },
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/ArtifactSuccess"
+          },
+          "400": {
+            "$ref": "#/components/responses/ApiError"
+          },
+          "401": {
+            "$ref": "#/components/responses/ApiError"
+          },
+          "429": {
+            "$ref": "#/components/responses/ApiError"
+          }
+        }
+      }
+    },
+    "/tools/markdown-generator": {
+      "post": {
+        "summary": "110 — Markdown Generator",
+        "requestBody": {
+          "$ref": "#/components/requestBodies/ToolInput"
+        },
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/ArtifactSuccess"
+          },
+          "400": {
+            "$ref": "#/components/responses/ApiError"
+          },
+          "401": {
+            "$ref": "#/components/responses/ApiError"
+          },
+          "429": {
+            "$ref": "#/components/responses/ApiError"
+          }
+        }
+      }
+    },
+    "/tools/document-layout-engine": {
+      "post": {
+        "summary": "111 — Document Layout Engine",
+        "requestBody": {
+          "$ref": "#/components/requestBodies/ToolInput"
+        },
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/ArtifactSuccess"
+          },
+          "400": {
+            "$ref": "#/components/responses/ApiError"
+          },
+          "401": {
+            "$ref": "#/components/responses/ApiError"
+          },
+          "429": {
+            "$ref": "#/components/responses/ApiError"
+          }
+        }
+      }
+    },
+    "/tools/font-manager": {
+      "post": {
+        "summary": "112 — Font Manager",
+        "requestBody": {
+          "$ref": "#/components/requestBodies/ToolInput"
+        },
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/ArtifactSuccess"
+          },
+          "400": {
+            "$ref": "#/components/responses/ApiError"
+          },
+          "401": {
+            "$ref": "#/components/responses/ApiError"
+          },
+          "429": {
+            "$ref": "#/components/responses/ApiError"
+          }
+        }
+      }
+    },
+    "/tools/citation-bibliography-engine": {
+      "post": {
+        "summary": "113 — Citation and Bibliography Engine",
+        "requestBody": {
+          "$ref": "#/components/requestBodies/ToolInput"
+        },
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/ArtifactSuccess"
+          },
+          "400": {
+            "$ref": "#/components/responses/ApiError"
+          },
+          "401": {
+            "$ref": "#/components/responses/ApiError"
+          },
+          "429": {
+            "$ref": "#/components/responses/ApiError"
+          }
+        }
+      }
+    },
+    "/tools/table-of-contents-generator": {
+      "post": {
+        "summary": "114 — Table of Contents Generator",
+        "requestBody": {
+          "$ref": "#/components/requestBodies/ToolInput"
+        },
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/ArtifactSuccess"
+          },
+          "400": {
+            "$ref": "#/components/responses/ApiError"
+          },
+          "401": {
+            "$ref": "#/components/responses/ApiError"
+          },
+          "429": {
+            "$ref": "#/components/responses/ApiError"
+          }
+        }
+      }
+    },
+    "/tools/pdf-form-generator": {
+      "post": {
+        "summary": "115 — PDF Form Generator",
+        "requestBody": {
+          "$ref": "#/components/requestBodies/ToolInput"
+        },
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/ArtifactSuccess"
+          },
+          "400": {
+            "$ref": "#/components/responses/ApiError"
+          },
+          "401": {
+            "$ref": "#/components/responses/ApiError"
+          },
+          "429": {
+            "$ref": "#/components/responses/ApiError"
+          }
+        }
+      }
+    },
+    "/tools/zip-tar-packager": {
+      "post": {
+        "summary": "116 — ZIP and TAR Packager",
+        "requestBody": {
+          "$ref": "#/components/requestBodies/ToolInput"
+        },
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/ArtifactSuccess"
+          },
+          "400": {
+            "$ref": "#/components/responses/ApiError"
+          },
+          "401": {
+            "$ref": "#/components/responses/ApiError"
+          },
+          "429": {
+            "$ref": "#/components/responses/ApiError"
+          }
+        }
+      }
+    },
+    "/tools/compression-engine": {
+      "post": {
+        "summary": "117 — Compression Engine",
+        "requestBody": {
+          "$ref": "#/components/requestBodies/ToolInput"
+        },
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/ArtifactSuccess"
+          },
+          "400": {
+            "$ref": "#/components/responses/ApiError"
+          },
+          "401": {
+            "$ref": "#/components/responses/ApiError"
+          },
+          "429": {
+            "$ref": "#/components/responses/ApiError"
+          }
+        }
+      }
+    },
+    "/tools/archive-integrity-validator": {
+      "post": {
+        "summary": "118 — Archive Integrity Validator",
+        "requestBody": {
+          "$ref": "#/components/requestBodies/ToolInput"
+        },
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/ArtifactSuccess"
+          },
+          "400": {
+            "$ref": "#/components/responses/ApiError"
+          },
+          "401": {
+            "$ref": "#/components/responses/ApiError"
+          },
+          "429": {
+            "$ref": "#/components/responses/ApiError"
+          }
+        }
+      }
+    },
+    "/tools/thumbnail-preview-generator": {
+      "post": {
+        "summary": "119 — Thumbnail and Preview Generator",
+        "requestBody": {
+          "$ref": "#/components/requestBodies/ToolInput"
+        },
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/ArtifactSuccess"
+          },
+          "400": {
+            "$ref": "#/components/responses/ApiError"
+          },
+          "401": {
+            "$ref": "#/components/responses/ApiError"
+          },
+          "429": {
+            "$ref": "#/components/responses/ApiError"
+          }
+        }
+      }
+    },
+    "/tools/application-packaging-engine": {
+      "post": {
+        "summary": "120 — Application Packaging Engine",
+        "requestBody": {
+          "$ref": "#/components/requestBodies/ToolInput"
+        },
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/ArtifactSuccess"
+          },
+          "400": {
+            "$ref": "#/components/responses/ApiError"
+          },
+          "401": {
+            "$ref": "#/components/responses/ApiError"
+          },
+          "429": {
+            "$ref": "#/components/responses/ApiError"
+          }
+        }
+      }
+    },
+    "/tools/diagram-renderer": {
+      "post": {
+        "summary": "121 — Diagram Renderer",
+        "requestBody": {
+          "$ref": "#/components/requestBodies/ToolInput"
+        },
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/ArtifactSuccess"
+          },
+          "400": {
+            "$ref": "#/components/responses/ApiError"
+          },
+          "401": {
+            "$ref": "#/components/responses/ApiError"
+          },
+          "429": {
+            "$ref": "#/components/responses/ApiError"
+          }
+        }
+      }
+    },
+    "/tools/mathematical-formula-renderer": {
+      "post": {
+        "summary": "122 — Mathematical Formula Renderer",
+        "requestBody": {
+          "$ref": "#/components/requestBodies/ToolInput"
+        },
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/ArtifactSuccess"
+          },
+          "400": {
+            "$ref": "#/components/responses/ApiError"
+          },
+          "401": {
+            "$ref": "#/components/responses/ApiError"
+          },
+          "429": {
+            "$ref": "#/components/responses/ApiError"
+          }
+        }
+      }
+    }
+  }
+}
