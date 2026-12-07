@@ -26,7 +26,21 @@ export class ArixDevClient {
 
   async request(path, { method = 'GET', body, signal } = {}) {
     const timeout = AbortSignal.timeout(this.timeoutMs);
-    const linkedSignal = signal ? AbortSignal.any([signal, timeout]) : timeout;
+    let linkedSignal = timeout;
+    if (signal) {
+      if (typeof AbortSignal.any === 'function') {
+        linkedSignal = AbortSignal.any([signal, timeout]);
+      } else {
+        const controller = new AbortController();
+        const onAbort = () => controller.abort(signal.aborted ? signal.reason : timeout.reason);
+        if (signal.aborted || timeout.aborted) onAbort();
+        else {
+          signal.addEventListener('abort', onAbort, { once: true });
+          timeout.addEventListener('abort', onAbort, { once: true });
+        }
+        linkedSignal = controller.signal;
+      }
+    }
     let response;
     try {
       response = await this.fetch(`${this.baseUrl}${path}`, {

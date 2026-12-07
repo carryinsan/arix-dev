@@ -20,11 +20,25 @@ await loadDotEnv();
 const { default: handler } = await import('./api/[...path].js');
 
 const root = resolve('public');
-const mime = { '.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.json':'application/json; charset=utf-8','.md':'text/markdown; charset=utf-8','.svg':'image/svg+xml' };
+const mime = {
+  '.html':'text/html; charset=utf-8',
+  '.css':'text/css; charset=utf-8',
+  '.js':'text/javascript; charset=utf-8',
+  '.json':'application/json; charset=utf-8',
+  '.md':'text/markdown; charset=utf-8',
+  '.svg':'image/svg+xml',
+  '.png':'image/png',
+  '.ico':'image/x-icon',
+  '.txt':'text/plain; charset=utf-8',
+};
 const server=createServer(async(req,res)=>{
-  const url=new URL(req.url,'http://localhost');
+  let url;
+  try { url=new URL(req.url || '/', 'http://localhost'); }
+  catch { res.writeHead(400,{'Content-Type':'text/plain'}); res.end('Bad request'); return; }
   if(url.pathname.startsWith('/api/')) return handler(req,res);
-  let pathname=decodeURIComponent(url.pathname==='/'?'/index.html':url.pathname);
+  let pathname;
+  try { pathname=decodeURIComponent(url.pathname==='/'?'/index.html':url.pathname); }
+  catch { res.writeHead(400,{'Content-Type':'text/plain'}); res.end('Bad request'); return; }
   const file=resolve(root,`.${pathname}`);
   if(file!==root&&!file.startsWith(root+sep)){res.writeHead(403);res.end('Forbidden');return;}
   try{const info=await stat(file);if(!info.isFile())throw new Error('Not a file');const data=await readFile(file);res.writeHead(200,{'Content-Type':mime[extname(file)]||'application/octet-stream','Cache-Control':extname(file)==='.html'?'no-store':'public, max-age=300','X-Content-Type-Options':'nosniff'});res.end(data);}catch{res.writeHead(404,{'Content-Type':'text/plain'});res.end('Not found');}

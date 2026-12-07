@@ -141,7 +141,7 @@ function renderUsage(data){
   $('dailyBar').style.width=`${Math.min(100,d/dl*100)}%`;$('monthlyBar').style.width=`${Math.min(100,m/ml*100)}%`;
   $('dailyCaption').textContent=`${Math.max(0,dl-d).toLocaleString('en-IN')} requests remaining today · refreshes at 00:00 UTC`;
   $('monthlyCaption').textContent=`${Math.max(0,ml-m).toLocaleString('en-IN')} requests remaining this month · monthly counter`;
-  $('usagePeriod').textContent=`${usage.period?.month||'Current month'} · ${data.storage||'—'}`;
+  $('usagePeriod').textContent=`${data.period?.month||'Current month'} · ${data.storage||'—'}`;
   const byTool=usage.byTool||{};const rows=Object.entries(byTool).sort((a,b)=>Number(b[1])-Number(a[1]));
   if(!rows.length){$('usageTable').textContent='No tool requests recorded in this month yet.';}else{
     const table=document.createElement('table');table.className='usage-table';const thead=document.createElement('thead');const tr=document.createElement('tr');['Tool ID','Requests','Share'].forEach((t)=>{const th=document.createElement('th');th.textContent=t;tr.append(th)});thead.append(tr);const tbody=document.createElement('tbody');

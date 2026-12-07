@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { Store, constantTimeEqual, readBearer } from '../lib/store.js';
+import { Store, constantTimeEqual, readBearer, resolveRedisConfig } from '../lib/store.js';
 import { TOOL_CATALOG, runTool } from '../lib/tools.js';
 
 const MAX_BODY = 2 * 1024 * 1024;
@@ -25,8 +25,16 @@ function cors(req, res, env) {
   res.setHeader('Access-Control-Max-Age', '600');
 }
 async function bodyOf(req) {
+  if (Buffer.isBuffer(req.body)) {
+    const raw = req.body.toString('utf8');
+    if (!raw) return {};
+    try { return JSON.parse(raw); } catch { throw Object.assign(new Error('Request body must be valid JSON'), { status: 400, code: 'INVALID_JSON' }); }
+  }
   if (req.body && typeof req.body === 'object') return req.body;
-  if (typeof req.body === 'string') return req.body ? JSON.parse(req.body) : {};
+  if (typeof req.body === 'string') {
+    if (!req.body) return {};
+    try { return JSON.parse(req.body); } catch { throw Object.assign(new Error('Request body must be valid JSON'), { status: 400, code: 'INVALID_JSON' }); }
+  }
   const chunks=[];let size=0;
   for await (const chunk of req) { size += chunk.length; if(size>MAX_BODY) throw Object.assign(new Error('Request body exceeds 2 MB'),{status:413,code:'BODY_TOO_LARGE'}); chunks.push(chunk); }
   const raw=Buffer.concat(chunks).toString('utf8');
@@ -45,19 +53,22 @@ export default async function handler(req, res) {
   cors(req,res,env);
   if(req.method==='OPTIONS'){res.statusCode=204;res.end();return;}
   try {
-    const url=new URL(req.url,'https://arix-dev.local');
+    let url;
+    try { url=new URL(req.url || '/', 'https://arix-dev.local'); }
+    catch { throw Object.assign(new Error('Malformed request URL'), { status: 400, code: 'INVALID_URL' }); }
     const pathname=url.pathname.replace(/\/+$/,'') || '/';
     const method=String(req.method||'GET').toUpperCase();
     if(method==='GET' && pathname==='/api/v1/health') {
-      let redisConfigured=!!(env.UPSTASH_REDIS_REST_URL&&env.UPSTASH_REDIS_REST_TOKEN);
-      return send(res,200,{ok:true,service:'ArixDev',version:'1.0.0',status:redisConfigured?'ready':(env.ARIX_DEV_ALLOW_MEMORY_STORE==='true'?'local-memory':'needs-redis'),runtime:`node-${process.versions.node}`,apiVersion:'v1',tools:TOOL_CATALOG.length,redisConfigured,freePlan:FREE_LIMITS,requestId},requestId);
+      const redisConfig = resolveRedisConfig(env);
+      const redisConfigured = !redisConfig.isMemory;
+      return send(res,200,{ok:true,service:'ArixDev',version:'1.0.0',status:redisConfigured?'ready':(redisConfig.memoryAllowed?'local-memory':'needs-redis'),runtime:`node-${process.versions.node}`,apiVersion:'v1',tools:TOOL_CATALOG.length,redisConfigured,freePlan:FREE_LIMITS,requestId},requestId);
     }
     if(method==='GET' && pathname==='/api/v1/catalog') return send(res,200,{ok:true,tools:TOOL_CATALOG,limits:FREE_LIMITS},requestId);
 
     const store=new Store(env);
     if(method==='POST' && pathname==='/api/v1/keys/free') {
-      const body=await bodyOf(req);
-      const forwarded=String(req.headers?.['x-forwarded-for'] || req.headers?.['x-real-ip'] || 'unknown').split(',')[0].trim();
+      await bodyOf(req);
+      const forwarded=String(req.headers?.['x-forwarded-for'] || req.headers?.['x-real-ip'] || req.socket?.remoteAddress || 'unknown').split(',')[0].trim();
       const created=await store.createSelfServeKey(forwarded);
       return send(res,201,{ok:true,apiKey:created.apiKey,key:created.meta,warning:'This key is shown only once. Save it now. One free key can be issued per network per UTC day.'},requestId);
     }
@@ -66,11 +77,11 @@ export default async function handler(req, res) {
       if(!env.ARIX_DEV_ADMIN_SECRET || !constantTimeEqual(secret,env.ARIX_DEV_ADMIN_SECRET)) throw Object.assign(new Error('Admin secret is missing or invalid'),{status:403,code:'ADMIN_FORBIDDEN'});
       const body=await bodyOf(req);
       const limits={
-        daily:Math.max(1,Math.min(FREE_LIMITS.daily,Number(body.dailyLimit)||FREE_LIMITS.daily)),
-        monthly:Math.max(1,Math.min(FREE_LIMITS.monthly,Number(body.monthlyLimit)||FREE_LIMITS.monthly)),
-        perMinute:Math.max(1,Math.min(FREE_LIMITS.perMinute,Number(body.perMinuteLimit)||FREE_LIMITS.perMinute)),
+        daily:Math.max(1,Math.min(FREE_LIMITS.daily,Number(body?.dailyLimit)||FREE_LIMITS.daily)),
+        monthly:Math.max(1,Math.min(FREE_LIMITS.monthly,Number(body?.monthlyLimit)||FREE_LIMITS.monthly)),
+        perMinute:Math.max(1,Math.min(FREE_LIMITS.perMinute,Number(body?.perMinuteLimit)||FREE_LIMITS.perMinute)),
       };
-      const created=await store.createKey({name:body.name||'ArixDev Free Developer',dailyLimit:limits.daily,monthlyLimit:limits.monthly,rpmLimit:limits.perMinute});
+      const created=await store.createKey({name:body?.name||'ArixDev Free Developer',dailyLimit:limits.daily,monthlyLimit:limits.monthly,rpmLimit:limits.perMinute});
       return send(res,201,{ok:true,apiKey:created.apiKey,key:created.meta,warning:'The raw API key is shown only once. Store it securely; it cannot be retrieved later.'},requestId);
     }
 

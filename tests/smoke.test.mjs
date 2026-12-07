@@ -5,6 +5,7 @@ import { makeZip, makeTar, validateZip, validateTar } from '../lib/binary.js';
 import { runTool, TOOL_CATALOG } from '../lib/tools.js';
 import handler from '../api/[...path].js';
 import { ArixDevClient } from '../sdk/arixdev.mjs';
+import { resolveRedisConfig, DEFAULT_UPSTASH_REDIS_REST_URL, DEFAULT_UPSTASH_REDIS_REST_TOKEN } from '../lib/store.js';
 
 const base64=(b)=>Buffer.from(b).toString('base64');
 const inputs = {
@@ -134,4 +135,48 @@ test('Node SDK decodes artifact bytes and surfaces API metadata',async()=>{
   const result=await client.generate('markdown-generator',{markdown:'# Test'});
   assert.equal(result.filename,'doc.md');
   assert.deepEqual(result.buffer,content);
+});
+
+test('hardcoded Upstash Redis defaults are active when env vars are unset',()=>{
+  const cfg=resolveRedisConfig({});
+  assert.equal(cfg.isMemory,false);
+  assert.equal(cfg.url,DEFAULT_UPSTASH_REDIS_REST_URL);
+  assert.equal(cfg.token,DEFAULT_UPSTASH_REDIS_REST_TOKEN);
+});
+
+test('health reports ready with hardcoded Upstash Redis and tool input errors return 400',async()=>{
+  const prevMem=process.env.ARIX_DEV_ALLOW_MEMORY_STORE;
+  const prevUrl=process.env.UPSTASH_REDIS_REST_URL;
+  const prevTok=process.env.UPSTASH_REDIS_REST_TOKEN;
+  delete process.env.ARIX_DEV_ALLOW_MEMORY_STORE;
+  delete process.env.UPSTASH_REDIS_REST_URL;
+  delete process.env.UPSTASH_REDIS_REST_TOKEN;
+  const health=await call('GET','/api/v1/health');
+  assert.equal(health.status,200);
+  assert.equal(health.data.redisConfigured,true);
+  assert.equal(health.data.status,'ready');
+
+  process.env.ARIX_DEV_ALLOW_MEMORY_STORE='true';
+  const issued=await call('POST','/api/v1/keys/free',{},{'x-forwarded-for':'198.51.100.77'});
+  assert.equal(issued.status,201);
+  const key=issued.data.apiKey;
+  const badTool=await call('POST','/api/v1/tools/zip-tar-packager',{format:'zip',files:[]},{authorization:`Bearer ${key}`});
+  assert.equal(badTool.status,400);
+  assert.equal(badTool.data.error.code,'INVALID_INPUT');
+
+  const badJsonReq={method:'POST',url:'/api/v1/tools/markdown-generator',body:'{invalid json',headers:{authorization:`Bearer ${key}`},[Symbol.asyncIterator]:async function*(){}};
+  const badJsonRes=mockResponse();
+  await handler(badJsonReq,badJsonRes);
+  assert.equal(badJsonRes.statusCode,400);
+  assert.equal(JSON.parse(badJsonRes.body).error.code,'INVALID_JSON');
+
+  if(prevMem===undefined) delete process.env.ARIX_DEV_ALLOW_MEMORY_STORE; else process.env.ARIX_DEV_ALLOW_MEMORY_STORE=prevMem;
+  if(prevUrl===undefined) delete process.env.UPSTASH_REDIS_REST_URL; else process.env.UPSTASH_REDIS_REST_URL=prevUrl;
+  if(prevTok===undefined) delete process.env.UPSTASH_REDIS_REST_TOKEN; else process.env.UPSTASH_REDIS_REST_TOKEN=prevTok;
+});
+
+test('corrupt or truncated ZIP fails cleanly without RangeError',()=>{
+  const zip=makeZip([{name:'a.txt',data:'hello'}]);
+  const truncated=zip.subarray(0, zip.length - 5);
+  assert.throws(()=>validateZip(truncated), /ZIP/);
 });
