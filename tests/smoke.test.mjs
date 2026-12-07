@@ -187,3 +187,21 @@ test('Vercel rewritten URL (/api/index?__arix_path=...) resolves API routes clea
   assert.equal(cat.data.ok,true);
   assert.equal(cat.data.tools.length,25);
 });
+
+test('admin key endpoint distinguishes missing server secret from invalid secret',async()=>{
+  const prevAdmin=process.env.ARIX_DEV_ADMIN_SECRET;
+  const prevMem=process.env.ARIX_DEV_ALLOW_MEMORY_STORE;
+  process.env.ARIX_DEV_ALLOW_MEMORY_STORE='true';
+  delete process.env.ARIX_DEV_ADMIN_SECRET;
+  const noCfg=await call('POST','/api/v1/keys',{name:'test'},{'x-admin-secret':'anything'});
+  assert.equal(noCfg.status,503);
+  assert.equal(noCfg.data.error.code,'ADMIN_NOT_CONFIGURED');
+
+  process.env.ARIX_DEV_ADMIN_SECRET='real-secret-32-chars-minimum-12345';
+  const badSecret=await call('POST','/api/v1/keys',{name:'test'},{'x-admin-secret':'wrong'});
+  assert.equal(badSecret.status,403);
+  assert.equal(badSecret.data.error.code,'ADMIN_FORBIDDEN');
+
+  if(prevAdmin===undefined) delete process.env.ARIX_DEV_ADMIN_SECRET; else process.env.ARIX_DEV_ADMIN_SECRET=prevAdmin;
+  if(prevMem===undefined) delete process.env.ARIX_DEV_ALLOW_MEMORY_STORE; else process.env.ARIX_DEV_ALLOW_MEMORY_STORE=prevMem;
+});

@@ -69,7 +69,8 @@ export default async function handler(req, res) {
     if(method==='GET' && pathname==='/api/v1/health') {
       const redisConfig = resolveRedisConfig(env);
       const redisConfigured = !redisConfig.isMemory;
-      return send(res,200,{ok:true,service:'ArixDev',version:'1.0.0',status:redisConfigured?'ready':(redisConfig.memoryAllowed?'local-memory':'needs-redis'),runtime:`node-${process.versions.node}`,apiVersion:'v1',tools:TOOL_CATALOG.length,redisConfigured,freePlan:FREE_LIMITS,requestId},requestId);
+      const adminConfigured = Boolean(env.ARIX_DEV_ADMIN_SECRET && String(env.ARIX_DEV_ADMIN_SECRET).trim());
+      return send(res,200,{ok:true,service:'ArixDev',version:'1.0.0',status:redisConfigured?'ready':(redisConfig.memoryAllowed?'local-memory':'needs-redis'),runtime:`node-${process.versions.node}`,apiVersion:'v1',tools:TOOL_CATALOG.length,redisConfigured,adminConfigured,freePlan:FREE_LIMITS,requestId},requestId);
     }
     if(method==='GET' && pathname==='/api/v1/catalog') return send(res,200,{ok:true,tools:TOOL_CATALOG,limits:FREE_LIMITS},requestId);
 
@@ -82,7 +83,10 @@ export default async function handler(req, res) {
     }
     if(method==='POST' && pathname==='/api/v1/keys') {
       const secret=req.headers?.['x-admin-secret'] || req.headers?.['X-Admin-Secret'];
-      if(!env.ARIX_DEV_ADMIN_SECRET || !constantTimeEqual(secret,env.ARIX_DEV_ADMIN_SECRET)) throw Object.assign(new Error('Admin secret is missing or invalid'),{status:403,code:'ADMIN_FORBIDDEN'});
+      if(!env.ARIX_DEV_ADMIN_SECRET || !String(env.ARIX_DEV_ADMIN_SECRET).trim()) {
+        throw Object.assign(new Error('ARIX_DEV_ADMIN_SECRET is not set on the server. Add it in Vercel Project Settings -> Environment Variables and redeploy, or use "Get a free key" instead.'),{status:503,code:'ADMIN_NOT_CONFIGURED'});
+      }
+      if(!constantTimeEqual(secret,env.ARIX_DEV_ADMIN_SECRET)) throw Object.assign(new Error('Owner admin secret is missing or invalid.'),{status:403,code:'ADMIN_FORBIDDEN'});
       const body=await bodyOf(req);
       const limits={
         daily:Math.max(1,Math.min(FREE_LIMITS.daily,Number(body?.dailyLimit)||FREE_LIMITS.daily)),
