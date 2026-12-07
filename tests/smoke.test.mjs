@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import { makeZip, makeTar, validateZip, validateTar } from '../lib/binary.js';
 import { runTool, TOOL_CATALOG } from '../lib/tools.js';
-import handler from '../api/[...path].js';
+import handler from '../api/index.js';
 import { ArixDevClient } from '../sdk/arixdev.mjs';
 import { resolveRedisConfig, DEFAULT_UPSTASH_REDIS_REST_URL, DEFAULT_UPSTASH_REDIS_REST_TOKEN } from '../lib/store.js';
 
@@ -179,4 +179,11 @@ test('corrupt or truncated ZIP fails cleanly without RangeError',()=>{
   const zip=makeZip([{name:'a.txt',data:'hello'}]);
   const truncated=zip.subarray(0, zip.length - 5);
   assert.throws(()=>validateZip(truncated), /ZIP/);
+});
+
+test('Vercel rewritten URL (/api/index?__arix_path=...) resolves API routes cleanly',async()=>{
+  const cat=await call('GET','/api/index?__arix_path=v1/catalog');
+  assert.equal(cat.status,200);
+  assert.equal(cat.data.ok,true);
+  assert.equal(cat.data.tools.length,25);
 });

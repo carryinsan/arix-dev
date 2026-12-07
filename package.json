@@ -10,7 +10,7 @@
   "scripts": {
     "dev": "node dev-server.mjs",
     "test": "node --test tests/*.test.mjs",
-    "check": "node --check 'api/[...path].js' && node --check dev-server.mjs && node --check lib/tools.js && node --check lib/store.js && node --check lib/office.js && node --check lib/pdf.js && node --check lib/render.js && node --check lib/binary.js && node --check public/assets/app.js && node --check sdk/arixdev.mjs && node --check examples/arixai-integration.mjs"
+    "check": "node --check api/index.js && node --check dev-server.mjs && node --check lib/tools.js && node --check lib/store.js && node --check lib/office.js && node --check lib/pdf.js && node --check lib/render.js && node --check lib/binary.js && node --check public/assets/app.js && node --check sdk/arixdev.mjs && node --check examples/arixai-integration.mjs"
   },
   "exports": {
     "./sdk": "./sdk/arixdev.mjs"

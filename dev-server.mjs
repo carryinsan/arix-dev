@@ -17,7 +17,7 @@ async function loadDotEnv() {
   } catch {}
 }
 await loadDotEnv();
-const { default: handler } = await import('./api/[...path].js');
+const { default: handler } = await import('./api/index.js');
 
 const root = resolve('public');
 const mime = {

@@ -57,7 +57,7 @@ async function apiFetch(path,options={}) {
 }
 async function refreshHealth(){
   try{
-    const result=await fetch(`${API}/health`,{cache:'no-store'}).then(r=>r.json());
+    const res=await fetch(`${API}/health`,{cache:'no-store'});let result;try{result=await res.json();}catch{result={ok:false,status:'unavailable'};}
     const good=result.ok===true && result.status!=='needs-redis';
     $('serviceStatus').textContent=good?'Service online':(result.status==='needs-redis'?'Redis setup needed':'Service unavailable');$('serviceStatus').previousElementSibling?.classList.toggle('off',!good);
     $('envStatus').textContent=good?'API online':(result.status==='needs-redis'?'Configure Upstash':'API unavailable');$('metricTools').textContent=result.tools??25;$('metricRedis').textContent=result.redisConfigured?'Upstash':'Not set';
@@ -98,7 +98,7 @@ async function connectKey(){
 function disconnectKey(){apiKey='';latestUsage=null;$('apiKey').value='';setKeyState('Disconnected. Add a key to view usage or run API tests.');$('metricToday').textContent='—';$('metricMonth').textContent='—';$('metricTodayNote').textContent='Connect an API key to view';$('metricMonthNote').textContent='Free plan allowance: 10,000';$('dailyText').textContent='—';$('monthlyText').textContent='—';$('dailyBar').style.width='0%';$('monthlyBar').style.width='0%';$('usageTable').textContent='Connect an API key to load usage metrics.';$('recentCalls').textContent='No recent calls loaded.';notify('API key disconnected.');}
 async function getFreeKey(){
   const btn=$('getFreeKeyBtn');btn.disabled=true;btn.textContent='Issuing…';
-  try{const res=await fetch(`${API}/keys/free`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({})});const data=await res.json();if(!res.ok||!data.ok)throw new Error(data.error?.message||'Free key issuance failed');$('createdKey').textContent=data.apiKey;$('createdKeyWrap').hidden=false;$('apiKey').value=data.apiKey;apiKey=data.apiKey;await connectKey();notify('Free API key created. Copy and save it securely.');}
+  try{const res=await fetch(`${API}/keys/free`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({})});let data;try{data=await res.json();}catch{data={ok:false,error:{message:`Invalid server response (${res.status})`}};}if(!res.ok||!data.ok)throw new Error(data.error?.message||'Free key issuance failed');$('createdKey').textContent=data.apiKey;$('createdKeyWrap').hidden=false;$('apiKey').value=data.apiKey;apiKey=data.apiKey;await connectKey();notify('Free API key created. Copy and save it securely.');}
   catch(e){notify(e.message)}finally{btn.disabled=false;btn.textContent='Get a free key'}
 }
 async function createKey(){
@@ -106,7 +106,7 @@ async function createKey(){
   if(!secret){notify('Enter the owner admin secret.');return;}
   const btn=$('createKeyBtn');btn.disabled=true;btn.textContent='Creating…';
   try{
-    const res=await fetch(`${API}/keys`,{method:'POST',headers:{'Content-Type':'application/json','X-Admin-Secret':secret},body:JSON.stringify({name})});const data=await res.json();if(!res.ok||!data.ok)throw new Error(data.error?.message||'Key creation failed');
+    const res=await fetch(`${API}/keys`,{method:'POST',headers:{'Content-Type':'application/json','X-Admin-Secret':secret},body:JSON.stringify({name})});let data;try{data=await res.json();}catch{data={ok:false,error:{message:`Invalid server response (${res.status})`}};}if(!res.ok||!data.ok)throw new Error(data.error?.message||'Key creation failed');
     $('createdKey').textContent=data.apiKey;$('createdKeyWrap').hidden=false;$('apiKey').value=data.apiKey;apiKey=data.apiKey;await connectKey();notify('Developer API key created. Copy and save it securely.');
   }catch(e){notify(e.message)}finally{btn.disabled=false;btn.textContent='Create free API key'}
 }

@@ -1,4 +1,10 @@
 {
+  "rewrites": [
+    {
+      "source": "/api/(.*)",
+      "destination": "/api/index?__arix_path=$1"
+    }
+  ],
   "headers": [
     {
       "source": "/(.*)",

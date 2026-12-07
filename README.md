@@ -5,7 +5,7 @@ A dependency-light Vercel project exposing 25 deterministic website, document, v
 ## Included
 
 - Tool IDs **98–122**, each with an actual tool implementation and typed artifact response.
-- One catch-all Vercel serverless function: `api/[...path].js`.
+- One catch-all Vercel serverless function: `api/index.js`.
 - Premium developer dashboard with a live JSON playground, artifact download, tool catalog, free-key issuance and usage visibility.
 - Upstash Redis REST integration with atomic Lua usage enforcement.
 - Free plan defaults: **500 requests/day, 10,000/month, 30/minute**.
@@ -94,7 +94,7 @@ The smoke tests generate every listed artifact, validate archive integrity, and 
 
 ## Files
 
-- `api/[...path].js` — Vercel API router and response contract.
+- `api/index.js` — Vercel API router and response contract.
 - `lib/` — Redis store, binary package generation, office formats, PDF and SVG renderers, tool implementations (kept outside `/api` so Vercel deploys only one function).
 - `sdk/` — minimal zero-dependency Node.js client for ArixAI server-side integration.
 - `public/` — developer console, API docs and OpenAPI document.
